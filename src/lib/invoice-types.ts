@@ -75,7 +75,7 @@ export const defaultInvoice: Invoice = {
 }
 
 export const dummyInvoice: Invoice = {
-  number: 'INV-2025-0116-001',
+  number: `INV-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}${String(new Date().getDate()).padStart(2, '0')}-001`,
   date: new Date().toISOString().split('T')[0],
   dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
   from: {

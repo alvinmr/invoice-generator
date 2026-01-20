@@ -331,17 +331,55 @@ export function InvoicePDFGenerator({
         doc.text(noteLines, margin, y)
         
         // Adjust y position based on notes height
-        y += noteLines.length * 5 + 10
+        y += noteLines.length * 5
       }
       
-      // --- Footer section ---
-      // Check if we need to add a new page for the footer
-      if (y > pageHeight - margin * 2) {
+      // --- Signature section ---
+      // Calculate remaining space on page
+      const signatureHeight = 45
+      const footerSpace = 15
+      const remainingSpace = pageHeight - y - margin - footerSpace
+      
+      // Only add new page if there's really not enough space
+      if (remainingSpace < signatureHeight) {
         doc.addPage()
-        y = pageHeight - margin * 2
-      } else {
-        y = pageHeight - margin
+        y = margin
       }
+      
+      // Signature area - positioned on the right side
+      const signatureX = pageWidth - margin - 60
+      const signatureWidth = 60
+      
+      // Add minimal spacing before signature
+      y += 5
+      
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(11)
+      doc.setTextColor(0, 0, 0)
+      
+      // City and date
+      const signatureDate = `${formatDate(invoice.date)}`
+      doc.text(signatureDate, signatureX + signatureWidth / 2, y, { align: 'center' })
+      
+      y += 6
+      doc.text("Hormat Kami,", signatureX + signatureWidth / 2, y, { align: 'center' })
+      
+      // Signature space (reduced for compact layout)
+      y += 20
+      
+      // Signature line
+      doc.setLineWidth(0.3)
+      doc.setDrawColor(0, 0, 0)
+      doc.line(signatureX, y, signatureX + signatureWidth, y)
+      
+      // Name under signature line
+      y += 5
+      doc.setFont("helvetica", "bold")
+      doc.text(invoice.from.name || "________________", signatureX + signatureWidth / 2, y, { align: 'center' })
+      
+      // --- Footer section ---
+      // Position footer at the bottom of the page
+      y = pageHeight - margin
       
       doc.setFont("helvetica", "normal")
       doc.setFontSize(10)
