@@ -28,6 +28,59 @@ export interface InvoicePayment {
   accountName: string
 }
 
+// Theme color definitions
+export interface InvoiceTheme {
+  id: string
+  name: string
+  primary: [number, number, number]      // RGB for main color
+  accent: [number, number, number]       // RGB for accent color
+  tableHeader: [number, number, number]  // RGB for table header background
+  ornamentStyle: 'bars' | 'diagonal' | 'elegant' | 'wave' | 'minimal'  // Ornament style
+}
+
+export const invoiceThemes: InvoiceTheme[] = [
+  {
+    id: 'blue',
+    name: 'Professional Blue',
+    primary: [41, 65, 114],
+    accent: [59, 130, 246],
+    tableHeader: [241, 245, 249],
+    ornamentStyle: 'bars'
+  },
+  {
+    id: 'green',
+    name: 'Emerald Green',
+    primary: [5, 102, 68],
+    accent: [16, 185, 129],
+    tableHeader: [236, 253, 245],
+    ornamentStyle: 'diagonal'
+  },
+  {
+    id: 'purple',
+    name: 'Royal Purple',
+    primary: [88, 28, 135],
+    accent: [168, 85, 247],
+    tableHeader: [250, 245, 255],
+    ornamentStyle: 'elegant'
+  },
+  {
+    id: 'orange',
+    name: 'Sunset Orange',
+    primary: [154, 52, 18],
+    accent: [249, 115, 22],
+    tableHeader: [255, 247, 237],
+    ornamentStyle: 'wave'
+  },
+  {
+    id: 'gray',
+    name: 'Minimalist Gray',
+    primary: [55, 65, 81],
+    accent: [107, 114, 128],
+    tableHeader: [243, 244, 246],
+    ornamentStyle: 'minimal'
+  }
+]
+
 export interface Invoice {
   number: string
   date: string
@@ -38,6 +91,7 @@ export interface Invoice {
   payment: InvoicePayment
   notes: string
   tax: number // Add tax percentage field
+  themeId: string // Theme selection
 }
 
 export const defaultInvoice: Invoice = {
@@ -71,7 +125,8 @@ export const defaultInvoice: Invoice = {
     accountName: ""
   },
   notes: "",
-  tax: 0 // Default to 0% tax
+  tax: 0, // Default to 0% tax
+  themeId: 'blue' // Default theme
 }
 
 export const dummyInvoice: Invoice = {
@@ -100,5 +155,6 @@ export const dummyInvoice: Invoice = {
     accountName: 'Alvin Maulana Rhusuli'
   },
   notes: 'Pembayaran paling lambat 14 hari setelah faktur diterima. Terima kasih atas kerjasamanya.',
-  tax: 11 // Set 11% tax for dummy invoice (common rate in Indonesia)
+  tax: 11, // Set 11% tax for dummy invoice (common rate in Indonesia)
+  themeId: 'blue' // Default theme
 }

@@ -5,7 +5,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Invoice, InvoiceItem, defaultInvoice, dummyInvoice } from "@/lib/invoice-types"
+import { Invoice, InvoiceItem, defaultInvoice, dummyInvoice, invoiceThemes } from "@/lib/invoice-types"
 import { useEffect, useState } from "react"
 import { InvoicePDFGenerator } from "./invoice-pdf-generator"
 import { 
@@ -24,6 +24,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Check, Info, Plus, Trash2, AlertCircle } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -271,6 +278,46 @@ export function InvoiceForm() {
                   )}
                 />
               </div>
+            </div>
+
+            {/* Theme Selection */}
+            <div className="space-y-2">
+              <Label htmlFor="theme" className="flex items-center gap-2">
+                Tema PDF
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-5 w-5 p-0 rounded-full">
+                        <Info className="h-3 w-3" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Pilih warna tema untuk dokumen PDF</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </Label>
+              <Select
+                value={invoice.themeId}
+                onValueChange={(value) => updateInvoiceField('themeId', value)}
+              >
+                <SelectTrigger className="w-full md:w-64">
+                  <SelectValue placeholder="Pilih tema" />
+                </SelectTrigger>
+                <SelectContent>
+                  {invoiceThemes.map((theme) => (
+                    <SelectItem key={theme.id} value={theme.id}>
+                      <div className="flex items-center gap-2">
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ backgroundColor: `rgb(${theme.primary.join(',')})` }}
+                        />
+                        {theme.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-4">

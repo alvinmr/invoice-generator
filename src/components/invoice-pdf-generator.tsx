@@ -1,6 +1,6 @@
 "use client"
 
-import { Invoice } from '@/lib/invoice-types'
+import { Invoice, invoiceThemes } from '@/lib/invoice-types'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { jsPDF } from 'jspdf'
 import { useEffect, useState } from 'react'
@@ -30,6 +30,9 @@ export function InvoicePDFGenerator({
     if (!isClient) return
 
     try {
+      // Get selected theme or default to blue
+      const theme = invoiceThemes.find(t => t.id === invoice.themeId) || invoiceThemes[0]
+      
       // Create new jsPDF instance
       const doc = new jsPDF({
         orientation: 'portrait',
@@ -42,23 +45,102 @@ export function InvoicePDFGenerator({
       const margin = 20
       let y = margin
       
-      // --- Header section ---
+      // --- Draw Header Ornament based on theme style ---
+      const drawHeaderOrnament = () => {
+        const p = theme.primary
+        const a = theme.accent
+        
+        switch (theme.ornamentStyle) {
+          case 'bars':
+            // Professional horizontal bars
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 0, pageWidth, 35, 'F')
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, 35, pageWidth, 3, 'F')
+            break
+            
+          case 'diagonal':
+            // Diagonal stripes pattern
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 0, pageWidth, 38, 'F')
+            // Add diagonal accent stripes
+            doc.setFillColor(a[0], a[1], a[2])
+            for (let i = -40; i < pageWidth + 40; i += 15) {
+              doc.triangle(i, 0, i + 8, 0, i + 48, 38)
+              doc.triangle(i + 8, 0, i + 48, 38, i + 56, 38)
+            }
+            // Overlay solid bar at bottom for clean edge
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 32, pageWidth, 6, 'F')
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, 36, pageWidth, 2, 'F')
+            break
+            
+          case 'elegant':
+            // Elegant with decorative corners
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 0, pageWidth, 35, 'F')
+            // Add corner accents
+            doc.setFillColor(a[0], a[1], a[2])
+            // Left corner decoration
+            doc.triangle(0, 0, 25, 0, 0, 25)
+            // Right corner decoration
+            doc.triangle(pageWidth, 0, pageWidth - 25, 0, pageWidth, 25)
+            // Bottom accent line
+            doc.rect(margin, 35, pageWidth - margin * 2, 2, 'F')
+            break
+            
+          case 'wave':
+            // Wave/curved pattern
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 0, pageWidth, 38, 'F')
+            // Draw wave accent at bottom
+            doc.setFillColor(a[0], a[1], a[2])
+            const waveY = 30
+            for (let x = 0; x < pageWidth; x += 20) {
+              doc.ellipse(x + 10, waveY, 12, 8, 'F')
+            }
+            // Clean up with overlay
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 33, pageWidth, 5, 'F')
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, 36, pageWidth, 2, 'F')
+            break
+            
+          case 'minimal':
+            // Ultra minimal - thin line only
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, 0, pageWidth, 28, 'F')
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, 28, pageWidth, 1, 'F')
+            break
+        }
+      }
+      
+      drawHeaderOrnament()
+      
+      // --- Header section with white text on colored background ---
+      y = 15
       doc.setFont("helvetica", "bold")
-      doc.setFontSize(20)
+      doc.setFontSize(24)
+      doc.setTextColor(255, 255, 255) // White text
       doc.text("FAKTUR", margin, y)
       
-      doc.setFontSize(11)
+      doc.setFontSize(10)
       doc.setFont("helvetica", "normal")
-      doc.text(`Nomor: ${invoice.number}`, margin, y + 7)
+      doc.text(`No: ${invoice.number}`, margin, y + 8)
       
-      // Add date information (right aligned)
+      // Add date information (right aligned) - white text
       const dateText = `Tanggal: ${formatDate(invoice.date)}`
       const dueDateText = `Jatuh Tempo: ${formatDate(invoice.dueDate)}`
       doc.text(dateText, pageWidth - margin - doc.getTextWidth(dateText), y)
-      doc.text(dueDateText, pageWidth - margin - doc.getTextWidth(dueDateText), y + 7)
+      doc.text(dueDateText, pageWidth - margin - doc.getTextWidth(dueDateText), y + 8)
+      
+      // Reset text color for rest of document
+      doc.setTextColor(0, 0, 0)
       
       // --- From/To section ---
-      y += 25
+      y = 50
       doc.setFont("helvetica", "bold")
       doc.text("DARI", margin, y)
       doc.text("UNTUK", pageWidth / 2 + 5, y)
@@ -172,13 +254,22 @@ export function InvoicePDFGenerator({
       
       // Table headers
       const drawTableHeader = () => {
+        // Draw header background using theme tableHeader color
+        doc.setFillColor(theme.tableHeader[0], theme.tableHeader[1], theme.tableHeader[2])
+        doc.rect(margin, y - 5, pageWidth - (margin * 2), 10, 'F')
+        
         doc.setFont("helvetica", "bold")
-        doc.text("Deskripsi", cols.desc.x, y)
+        doc.setTextColor(theme.primary[0], theme.primary[1], theme.primary[2]) // Theme primary text
+        doc.text("Deskripsi", cols.desc.x + 2, y)
         doc.text("Jumlah", cols.qty.x + cols.qty.width, y, { align: 'right' })
         doc.text("Harga", cols.price.x + cols.price.width, y, { align: 'right' })
-        doc.text("Total", cols.total.x + cols.total.width, y, { align: 'right' })
+        doc.text("Total", cols.total.x + cols.total.width - 2, y, { align: 'right' })
         
-        y += 2
+        // Reset text color
+        doc.setTextColor(0, 0, 0)
+        
+        y += 3
+        doc.setDrawColor(theme.primary[0], theme.primary[1], theme.primary[2])
         doc.setLineWidth(0.5)
         doc.line(margin, y, pageWidth - margin, y)
         y += 5
@@ -378,13 +469,59 @@ export function InvoicePDFGenerator({
       doc.text(invoice.from.name || "________________", signatureX + signatureWidth / 2, y, { align: 'center' })
       
       // --- Footer section ---
-      // Position footer at the bottom of the page
-      y = pageHeight - margin
+      // Draw Footer Ornament based on theme style
+      const drawFooterOrnament = () => {
+        const p = theme.primary
+        const a = theme.accent
+        const footerHeight = 15
+        const footerY = pageHeight - footerHeight
+        
+        switch (theme.ornamentStyle) {
+          case 'bars':
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, footerY, pageWidth, footerHeight, 'F')
+            break
+            
+          case 'diagonal':
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, footerY, pageWidth, footerHeight, 'F')
+            // Add small diagonal accents
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, footerY, pageWidth, 2, 'F')
+            break
+            
+          case 'elegant':
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, footerY, pageWidth, footerHeight, 'F')
+            // Add corner accents
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.triangle(0, pageHeight, 15, pageHeight, 0, pageHeight - 15)
+            doc.triangle(pageWidth, pageHeight, pageWidth - 15, pageHeight, pageWidth, pageHeight - 15)
+            break
+            
+          case 'wave':
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, footerY - 3, pageWidth, 3, 'F')
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, footerY, pageWidth, footerHeight, 'F')
+            break
+            
+          case 'minimal':
+            doc.setFillColor(a[0], a[1], a[2])
+            doc.rect(0, footerY, pageWidth, 1, 'F')
+            doc.setFillColor(p[0], p[1], p[2])
+            doc.rect(0, footerY + 1, pageWidth, footerHeight - 1, 'F')
+            break
+        }
+      }
       
+      drawFooterOrnament()
+      
+      // Footer text
       doc.setFont("helvetica", "normal")
-      doc.setFontSize(10)
-      doc.setTextColor(100, 100, 100)
-      doc.text("Terima kasih atas kepercayaan Anda!", pageWidth / 2, y, { align: 'center' })
+      doc.setFontSize(9)
+      doc.setTextColor(255, 255, 255) // White text
+      doc.text("Terima kasih atas kepercayaan Anda!", pageWidth / 2, pageHeight - 7, { align: 'center' })
       
       // Save PDF
       doc.save(`faktur-${invoice.number}.pdf`)
